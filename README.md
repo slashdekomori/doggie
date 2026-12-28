@@ -1,18 +1,18 @@
-# Doggie
+# Doggie — card sticker
 
-Two self-contained dog sticker widgets, no framework, no build step:
+The dog inside a 3D "Sticker Inspection" card. No framework, no build step.
 
-- [`card_sticker/`](card_sticker/) — the dog inside the 3D "Sticker Inspection" card (`<doggie-card>`).
-- [`dog_sticker/`](dog_sticker/) — just the freestanding die-cut dog sticker, no card (`<doggie-sticker>`).
+![Card sticker demo](card_sticker/demo.gif)
 
-Each folder is self-contained: widget JS, `assets/`, a minimal demo `index.html`, and its own README with embed instructions.
+## Files
+
+- [`card_sticker/`](card_sticker/) — the `<doggie-card>` custom element, assets, minimal demo page, and README with embed instructions.
 
 ## Quick preview
 
-Open `card_sticker/index.html` or `dog_sticker/index.html` in a browser, or serve the repo root:
+Open `card_sticker/index.html` in a browser, or serve the repo root:
 
 ```sh
 python3 -m http.server 4173
 # http://localhost:4173/card_sticker/
-# http://localhost:4173/dog_sticker/
 ```

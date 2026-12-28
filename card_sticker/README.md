@@ -2,6 +2,8 @@
 
 A self-contained 3D sticker card widget. No framework, no build step.
 
+![Card sticker demo](demo.gif)
+
 ## Embed
 
 Copy `doggie-card.js` and `assets/` into your site, then add:
@@ -41,3 +43,4 @@ python3 -m http.server 4173
 - `doggie-card.js` — the `<doggie-card>` custom element (markup, styles, behavior).
 - `assets/` — sticker images and fonts used by the card.
 - `index.html` — minimal demo page.
+- `demo.gif` — animated preview of the interactions.
