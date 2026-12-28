@@ -688,7 +688,7 @@ img {
       if (state !== "happy") return;
 
       petZone.classList.remove("is-hovering");
-      clearTimeout(patDecayTimer);
+      clearPatDecay();
       pat.active = false;
       pat.pointerId = null;
       pat.dir = 0;
@@ -721,40 +721,80 @@ img {
       }
     }
 
-    function startPatTrack(event) {
-      if (state !== "sad" && state !== "petting") return;
+    // Use the pet zone's untransformed layout box, generously padded, so 3D
+    // tilt and the pat wobble can't move the hit area out from under the cursor.
+    function headBox() {
+      const rect = host.getBoundingClientRect();
+      const w = petZone.offsetWidth || layout.w * 0.54;
+      const h = petZone.offsetHeight || layout.h * 0.29;
+      const left = petZone.offsetLeft || layout.w * 0.225;
+      const top = petZone.offsetTop || layout.h * 0.052;
+      const padX = w * 0.16;
+      const padY = h * 0.24;
+      return {
+        x0: rect.left + left - padX,
+        x1: rect.left + left + w + padX,
+        y0: rect.top + top - padY,
+        y1: rect.top + top + h + padY,
+      };
+    }
 
+    function inHead(x, y) {
+      const box = headBox();
+      return x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1;
+    }
+
+    function schedulePatDecay() {
       clearPatDecay();
-      const now = performance.now();
-
-      pat.active = true;
-      pat.pointerId = event.pointerId;
-      pat.dir = 0;
-      pat.entryX = event.clientX;
-      pat.refX = event.clientX;
-      pat.lastX = event.clientX;
-      pat.strokes = [];
-      pat.lastStrokeT = now;
-
-      if (pat.progress > 0) {
-        setProgress(0);
+      patDecayTimer = window.setTimeout(() => {
+        patDecayTimer = null;
+        pat.strokes = [];
+        pat.dir = 0;
+        pet.rockTarget = 0;
+        pet.liftTarget = 0;
+        if (pat.progress > 0) setProgress(0);
         if (state === "petting") setState("sad");
+        refreshGlow();
+      }, PAT_PAUSE_MS);
+    }
+
+    function deactivateHead() {
+      petZone.classList.remove("is-hovering");
+      pat.active = false;
+      pat.pointerId = null;
+      pat.dir = 0;
+      if ((state === "sad" || state === "petting") && pat.progress > 0) {
+        schedulePatDecay();
       }
       refreshGlow();
     }
 
-    function endPatTrack() {
-      clearPatDecay();
-      pat.active = false;
-      pat.pointerId = null;
-      pat.dir = 0;
-      pat.strokes = [];
-      pat.progress = 0;
-      petZone.dataset.progress = "0";
-      pet.rockTarget = 0;
-      pet.liftTarget = 0;
-      if (state === "petting") setState("sad");
-      refreshGlow();
+    function trackHeadPat(event) {
+      if (state !== "sad" && state !== "petting") return;
+      const x = event.clientX;
+      const y = event.clientY;
+      const inside = inHead(x, y) && (event.pointerType !== "touch" || pointer.touching);
+
+      if (!inside) {
+        if (pat.active || petZone.classList.contains("is-hovering")) deactivateHead();
+        return;
+      }
+
+      if (!pat.active) {
+        clearPatDecay();
+        pat.active = true;
+        pat.pointerId = event.pointerId;
+        pat.dir = 0;
+        pat.entryX = x;
+        pat.refX = x;
+        pat.lastX = x;
+        if (!pat.strokes.length) pat.lastStrokeT = performance.now();
+      }
+      if (!petZone.classList.contains("is-hovering")) {
+        petZone.classList.add("is-hovering");
+        refreshGlow();
+      }
+      onPetMove(event);
     }
 
     function onPetMove(event) {
@@ -810,17 +850,7 @@ img {
           triggerSpin("wiggle");
           return;
         }
-
-        patDecayTimer = window.setTimeout(() => {
-          patDecayTimer = null;
-          if (state !== "petting" || !pat.active) return;
-          pat.strokes = [];
-          pat.dir = 0;
-          pat.entryX = pat.lastX;
-          pat.refX = pat.lastX;
-          setProgress(0);
-          setState("sad");
-        }, PAT_PAUSE_MS);
+        schedulePatDecay();
       }
 
       pat.lastX = x;
@@ -924,6 +954,7 @@ img {
             pointer.overCard = pointOverCard(pointer.x, pointer.y);
             pointer.inside = pointer.overCard;
             updateTiltTarget();
+            trackHeadPat(event);
             if (state === "happy" && pointer.overCard) cancelReset();
           }
           return;
@@ -937,6 +968,7 @@ img {
         pointer.inside = pointer.overCard;
 
         updateTiltTarget();
+        trackHeadPat(event);
 
         if (state === "happy") {
           if (pointer.overCard) cancelReset();
@@ -960,6 +992,7 @@ img {
           pointer.overCard = pointOverCard(pointer.x, pointer.y);
           pointer.inside = pointer.overCard;
           updateTiltTarget();
+          trackHeadPat(event);
           if (state === "happy" && !pointer.overCard) scheduleReset(160);
           return;
         }
@@ -970,6 +1003,7 @@ img {
         pointer.overCard = pointOverCard(pointer.x, pointer.y);
         pointer.inside = pointer.overCard;
         updateTiltTarget();
+        trackHeadPat(event);
 
         if (state === "happy" && !pointer.overCard) scheduleReset(140);
       },
@@ -982,6 +1016,7 @@ img {
       pointer.inside = false;
       pointer.overCard = false;
       updateTiltTarget();
+      if (state === "sad" || state === "petting") deactivateHead();
       if (state === "happy") scheduleReset(TOUCH_HAPPY_MS);
     }
 
@@ -996,7 +1031,7 @@ img {
       updateTiltTarget();
       petZone.classList.remove("is-hovering");
 
-      if (state === "sad" || state === "petting") endPatTrack();
+      if (state === "sad" || state === "petting") deactivateHead();
       if (state === "happy") scheduleReset(RESET_LEAVE_MS);
     });
 
@@ -1007,43 +1042,13 @@ img {
       updateTiltTarget();
       petZone.classList.remove("is-hovering");
 
-      if (state === "sad" || state === "petting") endPatTrack();
+      if (state === "sad" || state === "petting") deactivateHead();
       if (state === "happy") scheduleReset(RESET_LEAVE_MS);
     });
 
     /* ----------------------------------------------------------------------
        Pet zone events
        ---------------------------------------------------------------------- */
-
-    on(petZone, "pointerenter", (event) => {
-      if (event.pointerType === "touch") return;
-      if (state !== "sad" && state !== "petting") return;
-
-      petZone.classList.add("is-hovering");
-      startPatTrack(event);
-      refreshGlow();
-    });
-
-    on(petZone, "pointerdown", (event) => {
-      if (state !== "sad" && state !== "petting") return;
-      startPatTrack(event);
-    });
-
-    on(petZone, "pointermove", onPetMove);
-
-    on(petZone, "pointerleave", () => {
-      petZone.classList.remove("is-hovering");
-      if (state === "happy" || state === "spinning") return;
-      endPatTrack();
-    });
-
-    on(petZone, "pointerup", (event) => {
-      if (event.pointerType === "touch") endPatTrack();
-    });
-
-    on(petZone, "pointercancel", () => {
-      if (state !== "spinning") endPatTrack();
-    });
 
     on(petZone, "click", (event) => {
       if (state !== "sad" && state !== "petting") return;
