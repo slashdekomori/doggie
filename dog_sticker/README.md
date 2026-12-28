@@ -1,6 +1,8 @@
 # Doggie sticker
 
-A freestanding die-cut sticker widget (no card frame). Same interactions as `card_sticker`, rendered on a transparent background. No framework, no build step.
+A freestanding die-cut sticker widget (no card frame). Same interactions as the card version, rendered on a transparent background. No framework, no build step.
+
+![Doggie sticker demo](demo.gif)
 
 ## Embed
 
@@ -41,3 +43,4 @@ python3 -m http.server 4173
 - `doggie-sticker.js` — the `<doggie-sticker>` custom element (markup, styles, behavior).
 - `assets/` — sticker images used by the widget.
 - `index.html` — minimal demo page.
+- `demo.gif` — animated preview of the interactions.
