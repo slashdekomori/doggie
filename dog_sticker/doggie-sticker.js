@@ -264,54 +264,49 @@ img {
 .pet-zone:focus-visible {
   outline: none;
 }
-.pet-marker {
+.pat-layer {
   position: absolute;
   inset: 0;
-  opacity: 0;
-  transition: opacity 0.24s ease;
+  z-index: 6;
+  overflow: visible;
   pointer-events: none;
 }
-.pet-zone.is-hovering .pet-marker,
-.pet-zone:focus-visible .pet-marker {
-  opacity: 1;
-}
-:host([data-state="spinning"]) .pet-marker {
-  opacity: 0 !important;
-}
-:host([data-state="happy"]) .pet-marker__tag {
-  display: none;
-}
-.pet-marker__tag {
+.pat-pop {
   position: absolute;
-  left: 50%;
-  top: calc(100% - 0.1em);
-  display: inline-flex;
-  align-items: center;
-  padding: 0.42em 0.58em 0.4em;
-  border-radius: 2em;
-  background: #2c1b13;
-  font-size: 0.5em;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 0.82em;
+  font-weight: 700;
   line-height: 1;
-  transform: translateX(-50%);
-  box-shadow: 0 0.5em 1.1em rgba(40, 22, 10, 0.36), inset 0 0 0 1px rgba(240, 205, 160, 0.28);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: #fff6e2;
+  text-shadow:
+    0 0 1px rgba(32, 18, 9, 0.95),
+    0 1px 2px rgba(32, 18, 9, 0.85),
+    0 0 7px rgba(32, 18, 9, 0.55);
+  transform: translate(-50%, -50%) rotate(var(--rot, 0deg));
+  will-change: transform, opacity;
+  animation: pat-pop 1.5s cubic-bezier(0.2, 0.8, 0.25, 1) forwards;
 }
-.pips {
-  display: inline-flex;
-  gap: 0.26em;
-}
-.pip {
-  display: block;
-  width: 0.42em;
-  height: 0.42em;
-  border-radius: 50%;
-  background: rgba(247, 234, 215, 0.22);
-  box-shadow: inset 0 0 0 1px rgba(247, 234, 215, 0.32);
-  transition: background 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
-}
-.pip.is-filled {
-  background: var(--brass-hi);
-  box-shadow: 0 0 0.5em rgba(240, 200, 150, 0.85);
-  transform: scale(1.18);
+@keyframes pat-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -40%) scale(0.6) rotate(var(--rot, 0deg));
+  }
+  14% {
+    opacity: 1;
+    transform: translate(-50%, -55%) scale(1.12) rotate(var(--rot, 0deg));
+  }
+  28% {
+    transform: translate(-50%, -62%) scale(1) rotate(var(--rot, 0deg));
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -115%) scale(0.96) rotate(var(--rot, 0deg));
+  }
 }
 @keyframes float {
   0%,
@@ -368,8 +363,12 @@ img {
   animation: shadow-spin 900ms ease both;
 }
 @media (prefers-reduced-motion: reduce) {
-  .float {
+  .float,
+  .pat-pop {
     animation: none !important;
+  }
+  .pat-pop {
+    opacity: 1;
   }
   :host(.is-spinning) .spinner,
   :host(.is-spinning) .float,
@@ -397,15 +396,8 @@ img {
                 <span class="sticker__foil sticker__foil--sad" aria-hidden="true"></span>
                 <span class="sticker__foil sticker__foil--happy" aria-hidden="true"></span>
 
-                <button class="pet-zone" id="petZone" type="button" data-progress="0" aria-label="Pat her head">
-                  <span class="pet-marker" aria-hidden="true">
-                    <span class="pet-marker__tag">
-                      <span class="pips">
-                        <i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i>
-                      </span>
-                    </span>
-                  </span>
-                </button>
+                <button class="pet-zone" id="petZone" type="button" data-progress="0" aria-label="Pat her head"></button>
+                <span class="pat-layer" id="patLayer" aria-hidden="true"></span>
               </div>
               <div class="sticker-back" aria-hidden="true">
                 <span class="sticker-back__sad"></span>
@@ -425,7 +417,8 @@ img {
     const rig = root.getElementById("rig");
     const spinner = root.getElementById("spinner");
     const petZone = root.getElementById("petZone");
-    const pips = root.querySelectorAll(".pip");
+    const patLayer = root.getElementById("patLayer");
+    const activePops = new Set();
     const sadImg = root.getElementById("sadImg");
     const happyImg = root.getElementById("happyImg");
     const statusEl = root.getElementById("status");
@@ -609,7 +602,8 @@ img {
       sadImg.setAttribute("aria-hidden", String(happy));
       petZone.setAttribute("aria-disabled", String(happy));
       petZone.setAttribute("aria-label", happy ? "She is happy" : "Pat her head");
-      renderPips(0);
+      petZone.dataset.progress = "0";
+      clearPatTexts();
     }
 
     function setMood(next) {
@@ -674,14 +668,57 @@ img {
        Petting detection
        ---------------------------------------------------------------------- */
 
-    function renderPips(count) {
-      pips.forEach((pip, i) => pip.classList.toggle("is-filled", i < count));
-      petZone.dataset.progress = String(count);
+    function clearPatTexts() {
+      for (const entry of activePops) {
+        if (entry.el.isConnected) entry.el.remove();
+      }
+      activePops.clear();
+    }
+
+    function spawnPatText(count) {
+      if (!patLayer) return;
+      let x = 50;
+      let y = 20;
+      for (let tries = 0; tries < 8; tries++) {
+        const cx = 50 + (Math.random() * 2 - 1) * 34;
+        const cy = Math.min(44, Math.max(3, 19 + (Math.random() * 2 - 1) * 21));
+        const ok = [...activePops].every((p) => {
+          const dx = p.x - cx;
+          const dy = (p.y - cy) * 1.35;
+          return dx * dx + dy * dy >= 14 * 14;
+        });
+        x = cx;
+        y = cy;
+        if (ok) break;
+      }
+
+      const el = document.createElement("span");
+      el.className = "pat-pop";
+      el.textContent = `*pat* x${count}`;
+      el.style.left = `${x.toFixed(1)}%`;
+      el.style.top = `${y.toFixed(1)}%`;
+      el.style.setProperty("--rot", `${(Math.random() * 10 - 5).toFixed(1)}deg`);
+      patLayer.appendChild(el);
+
+      const entry = { x, y, el };
+      activePops.add(entry);
+      const remove = () => {
+        activePops.delete(entry);
+        if (el.isConnected) el.remove();
+      };
+      if (REDUCED.matches) {
+        window.setTimeout(remove, 1300);
+      } else {
+        el.addEventListener("animationend", remove, { once: true });
+        window.setTimeout(remove, 2200);
+      }
     }
 
     function setProgress(count) {
       pat.progress = count;
-      renderPips(count);
+      petZone.dataset.progress = String(count);
+      if (count > 0) spawnPatText(count);
+      else clearPatTexts();
       refreshGlow();
     }
 
@@ -848,7 +885,8 @@ img {
       pat.dir = 0;
       pat.strokes = [];
       pat.progress = 0;
-      renderPips(0);
+      petZone.dataset.progress = "0";
+      clearPatTexts();
       pet.rockTarget = 0;
       pet.liftTarget = 0;
 
