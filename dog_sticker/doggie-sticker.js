@@ -245,8 +245,22 @@ img {
   mask-repeat: no-repeat;
 }
 :host(.is-peeling) .sticker__foil {
-  opacity: 0 !important;
+  opacity: 1 !important;
   transition: none;
+  -webkit-mask-image: var(--foil-mask), linear-gradient(135deg, #000 0 calc(var(--peel) * 100%), transparent calc(var(--peel) * 100%) 100%);
+  mask-image: var(--foil-mask), linear-gradient(135deg, #000 0 calc(var(--peel) * 100%), transparent calc(var(--peel) * 100%) 100%);
+  -webkit-mask-size: contain, 100% 100%;
+  mask-size: contain, 100% 100%;
+  -webkit-mask-position: center, center;
+  mask-position: center, center;
+  -webkit-mask-repeat: no-repeat, no-repeat;
+  mask-repeat: no-repeat, no-repeat;
+  mask-composite: intersect;
+  -webkit-mask-composite: source-in;
+}
+:host(.is-peeling) .sticker__foil--sad {
+  -webkit-mask-image: var(--foil-mask), linear-gradient(135deg, transparent 0 calc(var(--peel) * 100%), #000 calc(var(--peel) * 100%) 100%);
+  mask-image: var(--foil-mask), linear-gradient(135deg, transparent 0 calc(var(--peel) * 100%), #000 calc(var(--peel) * 100%) 100%);
 }
 .sticker__foil {
   position: absolute;
@@ -266,7 +280,6 @@ img {
   background-position: calc(50% + var(--nx) * 42%) 50%;
   mix-blend-mode: soft-light;
   opacity: 1;
-  transition: opacity 0.32s ease;
   -webkit-mask-image: var(--foil-mask);
   mask-image: var(--foil-mask);
   -webkit-mask-mode: alpha;
