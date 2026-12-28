@@ -281,28 +281,6 @@ img {
 :host([data-state="happy"]) .pet-marker__tag {
   display: none;
 }
-:host([data-state="happy"]) .pet-marker__ring {
-  border-style: solid;
-  border-color: rgba(62, 37, 20, 0.5);
-  background: transparent;
-  box-shadow: none;
-  animation: none;
-}
-.pet-marker__ring {
-  position: absolute;
-  inset: -1.5%;
-  border: 0.1em dashed rgba(62, 37, 20, 0.72);
-  border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(255, 241, 214, 0.14) 0%, transparent 68%);
-  box-shadow: 0 0 0 0.45em rgba(255, 238, 204, 0.2), inset 0 0 0.8em rgba(255, 225, 165, 0.3);
-  animation: marker-breathe 2.6s ease-in-out infinite;
-  transition: border-color 0.2s ease, border-style 0.2s ease;
-}
-.pet-zone:focus-visible .pet-marker__ring,
-:host([data-state="petting"]) .pet-marker__ring {
-  border-style: solid;
-  border-color: rgba(58, 35, 19, 0.8);
-}
 .pet-marker__tag {
   position: absolute;
   left: 50%;
@@ -319,20 +297,18 @@ img {
 }
 .pips {
   display: inline-flex;
-  gap: 0.34em;
+  gap: 0.26em;
 }
 .pip {
   display: block;
-  width: 0.5em;
-  height: 0.5em;
+  width: 0.42em;
+  height: 0.42em;
   border-radius: 50%;
   background: rgba(247, 234, 215, 0.22);
   box-shadow: inset 0 0 0 1px rgba(247, 234, 215, 0.32);
   transition: background 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
 }
-.pet-zone[data-progress="1"] .pip:nth-child(1),
-.pet-zone[data-progress="2"] .pip:nth-child(-n + 2),
-.pet-zone[data-progress="3"] .pip {
+.pip.is-filled {
   background: var(--brass-hi);
   box-shadow: 0 0 0.5em rgba(240, 200, 150, 0.85);
   transform: scale(1.18);
@@ -344,15 +320,6 @@ img {
   }
   50% {
     transform: translate3d(0, 5px, 0);
-  }
-}
-@keyframes marker-breathe {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0.45em rgba(255, 238, 204, 0.18), inset 0 0 0.8em rgba(255, 225, 165, 0.28);
-  }
-  50% {
-    box-shadow: 0 0 0 0.72em rgba(255, 238, 204, 0.08), inset 0 0 1.1em rgba(255, 225, 165, 0.5);
   }
 }
 @keyframes card-spin {
@@ -401,8 +368,7 @@ img {
   animation: shadow-spin 900ms ease both;
 }
 @media (prefers-reduced-motion: reduce) {
-  .float,
-  .pet-marker__ring {
+  .float {
     animation: none !important;
   }
   :host(.is-spinning) .spinner,
@@ -433,10 +399,9 @@ img {
 
                 <button class="pet-zone" id="petZone" type="button" data-progress="0" aria-label="Pat her head">
                   <span class="pet-marker" aria-hidden="true">
-                    <span class="pet-marker__ring"></span>
                     <span class="pet-marker__tag">
                       <span class="pips">
-                        <i class="pip"></i><i class="pip"></i><i class="pip"></i>
+                        <i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i>
                       </span>
                     </span>
                   </span>
@@ -460,6 +425,7 @@ img {
     const rig = root.getElementById("rig");
     const spinner = root.getElementById("spinner");
     const petZone = root.getElementById("petZone");
+    const pips = root.querySelectorAll(".pip");
     const sadImg = root.getElementById("sadImg");
     const happyImg = root.getElementById("happyImg");
     const statusEl = root.getElementById("status");
@@ -476,9 +442,9 @@ img {
     const KEYBOARD_HAPPY_MS = 8000;
 
     const PAT_STROKE_RATIO = 0.055;
-    const PAT_WINDOW_MS = 1400;
+    const PAT_WINDOW_MS = 8000;
     const PAT_PAUSE_MS = 700;
-    const PAT_STROKES_NEEDED = 3;
+    const PAT_STROKES_NEEDED = 13;
 
     let state = "sad"; // sad | petting | spinning | happy
     let mood = "sad";
@@ -643,7 +609,7 @@ img {
       sadImg.setAttribute("aria-hidden", String(happy));
       petZone.setAttribute("aria-disabled", String(happy));
       petZone.setAttribute("aria-label", happy ? "She is happy" : "Pat her head");
-      petZone.dataset.progress = "0";
+      renderPips(0);
     }
 
     function setMood(next) {
@@ -708,9 +674,14 @@ img {
        Petting detection
        ---------------------------------------------------------------------- */
 
+    function renderPips(count) {
+      pips.forEach((pip, i) => pip.classList.toggle("is-filled", i < count));
+      petZone.dataset.progress = String(count);
+    }
+
     function setProgress(count) {
       pat.progress = count;
-      petZone.dataset.progress = String(count);
+      renderPips(count);
       refreshGlow();
     }
 
@@ -877,7 +848,7 @@ img {
       pat.dir = 0;
       pat.strokes = [];
       pat.progress = 0;
-      petZone.dataset.progress = "0";
+      renderPips(0);
       pet.rockTarget = 0;
       pet.liftTarget = 0;
 

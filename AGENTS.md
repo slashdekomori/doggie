@@ -35,9 +35,8 @@ Each branch keeps an animated `demo.gif` next to its demo page and embeds it at 
 
    - 250ms settle
    - 2.5s Lissajous pointer sweep over the widget (tilt + holo)
-   - 320ms move to head center → dispatch `pointerenter` on `#petZone`
-   - 3 back-and-forth horizontal strokes across `#petZone` (`left/right/left/right`, ~170ms gaps) → pips fill → 3rd reversal spins 360° (dog shows white paper back)
-   - dispatch `pointerleave` on `#petZone`
+   - 320ms move to head center
+   - 14 alternating left/right moves across the head (`left/right/...`, first move sets direction, the next 13 are pats, ~90–110ms apart) → the 13 pips fill → 13th stroke spins 360° (dog shows white paper back; no oval marker, only the pips pill)
    - 1s wait for spin/finish
    - 2.2s happy tilt sweep (pointer stays over widget)
    - 260ms move pointer off the widget → 750ms wait for reset to sad
