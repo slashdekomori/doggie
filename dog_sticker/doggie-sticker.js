@@ -491,8 +491,8 @@ img {
     const COARSE = window.matchMedia("(pointer: coarse)");
     const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-    const MAX_YAW = 16;
-    const MAX_PITCH = 12;
+    const MAX_YAW = 26;
+    const MAX_PITCH = 20;
     const SPIN_MS = 900;
     const RESET_LEAVE_MS = 420;
     const TOUCH_HAPPY_MS = 5200;
@@ -588,8 +588,8 @@ img {
         return;
       }
 
-      const fx = isTouch ? 0.8 : 1.05;
-      const fy = isTouch ? 0.62 : 0.72;
+      const fx = isTouch ? 0.8 : 0.72;
+      const fy = isTouch ? 0.62 : 0.55;
 
       view.tx = clamp((pointer.x - layout.cx) / Math.max(layout.w * fx, 200), -1, 1);
       view.ty = clamp((pointer.y - layout.cy) / Math.max(layout.h * fy, 190), -1, 1);
