@@ -25,7 +25,7 @@ The widget uses a Shadow DOM, so its styles stay isolated from the host page.
 - **Move the pointer over the sticker** — it leans toward the cursor with layered depth, moving holo sheen, and a shifting ground shadow. On touch, drag on the sticker to tilt it.
 - **Wiggle over her head/ears** — thirteen quick direction reversals count as pats; each pat pops a `*pat* xN` counter at a random spot around her head. On the thirteenth, the sticker spins 360° (showing its plain white sticker backing on the reverse) and flips from sad to happy.
 - **Click, tap, or press Enter/Space on her head** — fallback for the same trick.
-- **Stay on the sticker** — she stays happy while the pointer remains over it. Move off it (or tap outside on touch) to reset to sad.
+- **Stay on the sticker** — she stays happy while the pointer remains over it. Move off it (or tap outside on touch) to reset to sad: the happy sticker peels away, revealing the sad one underneath.
 
 Honors `prefers-reduced-motion`: tilt, spin, and looping motion are disabled; patting swaps the mood instantly.
 

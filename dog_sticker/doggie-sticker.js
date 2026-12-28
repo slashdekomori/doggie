@@ -186,7 +186,6 @@ img {
   filter:
     drop-shadow(0 0.36em 0.42em rgba(46, 24, 10, 0.34))
     drop-shadow(0 0.08em 0.07em rgba(46, 24, 10, 0.24));
-  transition: opacity 0.32s ease;
 }
 .sticker__img--sad {
   opacity: 1;
@@ -199,6 +198,22 @@ img {
 }
 :host([data-mood="happy"]) .sticker__img--happy {
   opacity: 1;
+}
+:host(.is-peeling) .sticker__img--happy {
+  opacity: 1;
+  transform-origin: 0% 0%;
+  -webkit-mask-image: linear-gradient(135deg, #000 0 50%, transparent 50% 100%);
+  mask-image: linear-gradient(135deg, #000 0 50%, transparent 50% 100%);
+  -webkit-mask-size: 300% 300%;
+  mask-size: 300% 300%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  animation: sticker-peel 650ms cubic-bezier(0.35, 0, 0.25, 1) both;
+  will-change: mask-position, transform;
+}
+:host(.is-peeling) .sticker__foil {
+  opacity: 0 !important;
+  transition: none;
 }
 .sticker__foil {
   position: absolute;
@@ -308,6 +323,21 @@ img {
     transform: translate(-50%, -115%) scale(0.96) rotate(var(--rot, 0deg));
   }
 }
+@keyframes sticker-peel {
+  0% {
+    -webkit-mask-position: 0% 0%;
+    mask-position: 0% 0%;
+    transform: perspective(700px) translate3d(0, 0, 0) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1);
+  }
+  55% {
+    transform: perspective(700px) translate3d(1.5%, -1.2%, 0) rotateX(5deg) rotateY(-5deg) rotateZ(-1deg) scale(1.012);
+  }
+  100% {
+    -webkit-mask-position: 100% 100%;
+    mask-position: 100% 100%;
+    transform: perspective(700px) translate3d(6%, -5%, 0) rotateX(16deg) rotateY(-16deg) rotateZ(-6deg) scale(0.96);
+  }
+}
 @keyframes float {
   0%,
   100% {
@@ -364,7 +394,8 @@ img {
 }
 @media (prefers-reduced-motion: reduce) {
   .float,
-  .pat-pop {
+  .pat-pop,
+  :host(.is-peeling) .sticker__img--happy {
     animation: none !important;
   }
   .pat-pop {
@@ -468,6 +499,7 @@ img {
 
     let resetTimer = null;
     let resetAt = 0;
+    let peelTimer = null;
     let spinSwapTimer = null;
     let spinEndTimer = null;
     let patDecayTimer = null;
@@ -643,6 +675,24 @@ img {
       }, delay);
     }
 
+    function endPeel() {
+      if (peelTimer !== null) {
+        window.clearTimeout(peelTimer);
+        peelTimer = null;
+      }
+      host.classList.remove("is-peeling");
+    }
+
+    function startPeel() {
+      endPeel();
+      if (REDUCED.matches) return;
+      host.classList.add("is-peeling");
+      peelTimer = window.setTimeout(() => {
+        peelTimer = null;
+        host.classList.remove("is-peeling");
+      }, 700);
+    }
+
     function resetToSad() {
       cancelReset();
       if (state !== "happy") return;
@@ -661,6 +711,7 @@ img {
       setMood("sad");
       setState("sad");
       updateTiltTarget();
+      startPeel();
       statusEl.textContent = "She’s sad again. Pat her head to cheer her up.";
     }
 
@@ -873,6 +924,7 @@ img {
 
       keyboardMode = trigger === "keyboard";
       cancelReset();
+      endPeel();
       clearPatDecay();
       window.clearTimeout(spinSwapTimer);
       window.clearTimeout(spinEndTimer);
@@ -1107,7 +1159,8 @@ img {
 
     host.dataset.mood = "sad";
     host.dataset.state = "sad";
-    host.classList.remove("is-spinning");
+    host.classList.remove("is-spinning", "is-peeling");
+    peelTimer = null;
     mood = "sad";
     state = "sad";
 
@@ -1136,6 +1189,7 @@ img {
       destroyed = true;
       window.cancelAnimationFrame(rafId);
       cancelReset();
+      endPeel();
       clearPatDecay();
       window.clearTimeout(spinSwapTimer);
       window.clearTimeout(spinEndTimer);
