@@ -494,9 +494,9 @@ img {
     const MAX_YAW = 26;
     const MAX_PITCH = 20;
     const SPIN_MS = 900;
-    const RESET_LEAVE_MS = 420;
-    const TOUCH_HAPPY_MS = 5200;
-    const KEYBOARD_HAPPY_MS = 8000;
+    const RESET_LEAVE_MS = 1680;
+    const TOUCH_HAPPY_MS = 20800;
+    const KEYBOARD_HAPPY_MS = 32000;
 
     const PAT_STROKE_RATIO = 0.055;
     const PAT_WINDOW_MS = 8000;
