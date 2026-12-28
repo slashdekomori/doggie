@@ -201,15 +201,48 @@ img {
 }
 :host(.is-peeling) .sticker__img--happy {
   opacity: 1;
-  transform-origin: 0% 0%;
-  -webkit-mask-image: linear-gradient(135deg, #000 0 50%, transparent 50% 100%);
-  mask-image: linear-gradient(135deg, #000 0 50%, transparent 50% 100%);
-  -webkit-mask-size: 300% 300%;
-  mask-size: 300% 300%;
+  -webkit-mask-image: linear-gradient(135deg, #000 0 calc(var(--peel, 1) * 100%), transparent calc(var(--peel, 1) * 100%) 100%);
+  mask-image: linear-gradient(135deg, #000 0 calc(var(--peel, 1) * 100%), transparent calc(var(--peel, 1) * 100%) 100%);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
-  animation: sticker-peel 650ms cubic-bezier(0.35, 0, 0.25, 1) both;
-  will-change: mask-position, transform;
+}
+:host(.is-peeling) .sticker__img--sad {
+  -webkit-mask-image: linear-gradient(135deg, transparent 0 calc(var(--peel, 0) * 100%), #000 calc(var(--peel, 0) * 100%) 100%);
+  mask-image: linear-gradient(135deg, transparent 0 calc(var(--peel, 0) * 100%), #000 calc(var(--peel, 0) * 100%) 100%);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+.peel-flap {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  opacity: 0;
+  pointer-events: none;
+  filter:
+    drop-shadow(0.18em 0.26em 0.32em rgba(24, 12, 5, var(--peel-shadow-a, 0)))
+    drop-shadow(0 0 0.32em rgba(24, 12, 5, var(--peel-shadow-a, 0)));
+}
+:host(.is-peeling) .peel-flap {
+  opacity: 1;
+}
+.peel-paper {
+  position: absolute;
+  inset: 0;
+  background: var(--peel-bg, transparent);
+  -webkit-mask-image: var(--happy-mask);
+  mask-image: var(--happy-mask);
+  -webkit-mask-mode: alpha;
+  mask-mode: alpha;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
 }
 :host(.is-peeling) .sticker__foil {
   opacity: 0 !important;
@@ -323,21 +356,6 @@ img {
     transform: translate(-50%, -115%) scale(0.96) rotate(var(--rot, 0deg));
   }
 }
-@keyframes sticker-peel {
-  0% {
-    -webkit-mask-position: 0% 0%;
-    mask-position: 0% 0%;
-    transform: perspective(700px) translate3d(0, 0, 0) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1);
-  }
-  55% {
-    transform: perspective(700px) translate3d(1.5%, -1.2%, 0) rotateX(5deg) rotateY(-5deg) rotateZ(-1deg) scale(1.012);
-  }
-  100% {
-    -webkit-mask-position: 100% 100%;
-    mask-position: 100% 100%;
-    transform: perspective(700px) translate3d(6%, -5%, 0) rotateX(16deg) rotateY(-16deg) rotateZ(-6deg) scale(0.96);
-  }
-}
 @keyframes float {
   0%,
   100% {
@@ -394,8 +412,7 @@ img {
 }
 @media (prefers-reduced-motion: reduce) {
   .float,
-  .pat-pop,
-  :host(.is-peeling) .sticker__img--happy {
+  .pat-pop {
     animation: none !important;
   }
   .pat-pop {
@@ -429,6 +446,9 @@ img {
 
                 <button class="pet-zone" id="petZone" type="button" data-progress="0" aria-label="Pat her head"></button>
                 <span class="pat-layer" id="patLayer" aria-hidden="true"></span>
+                <span class="peel-flap" aria-hidden="true">
+                  <span class="peel-paper"></span>
+                </span>
               </div>
               <div class="sticker-back" aria-hidden="true">
                 <span class="sticker-back__sad"></span>
@@ -499,7 +519,8 @@ img {
 
     let resetTimer = null;
     let resetAt = 0;
-    let peelTimer = null;
+    let peelRaf = 0;
+    let peelActive = false;
     let spinSwapTimer = null;
     let spinEndTimer = null;
     let patDecayTimer = null;
@@ -675,22 +696,69 @@ img {
       }, delay);
     }
 
-    function endPeel() {
-      if (peelTimer !== null) {
-        window.clearTimeout(peelTimer);
-        peelTimer = null;
+    const PEEL_MS = 760;
+
+    function easeInOutCubic(x) {
+      return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    }
+
+    function setPeelProgress(t) {
+      const c = 1 - t;
+      host.style.setProperty("--peel", c.toFixed(4));
+      const envelope = t <= 0 || t >= 1 ? 0 : Math.pow(Math.sin(Math.PI * t), 0.65);
+      const w = 0.125 * envelope;
+      if (w > 0.002) {
+        const a = Math.max(0, c - w);
+        const pct = (v) => `${(v * 100).toFixed(2)}%`;
+        const bg =
+          `linear-gradient(135deg, ` +
+          `rgba(255,253,247,0) ${pct(a)}, ` +
+          `#e9dfcf ${pct(a + w * 0.03)}, ` +
+          `#fffdf9 ${pct(a + w * 0.16)}, ` +
+          `#ffffff ${pct(a + w * 0.32)}, ` +
+          `#f8f2e7 ${pct(a + w * 0.46)}, ` +
+          `#e4d8c4 ${pct(a + w * 0.66)}, ` +
+          `#c8b99f ${pct(a + w * 0.84)}, ` +
+          `#ad9b80 ${pct(c - w * 0.015)}, ` +
+          `rgba(255,253,247,0) ${pct(c)})`;
+        host.style.setProperty("--peel-bg", bg);
+      } else {
+        host.style.setProperty("--peel-bg", "linear-gradient(transparent, transparent)");
       }
+      host.style.setProperty("--peel-shadow-a", (0.55 * envelope).toFixed(3));
+    }
+
+    function endPeel() {
+      if (peelRaf) {
+        window.cancelAnimationFrame(peelRaf);
+        peelRaf = 0;
+      }
+      peelActive = false;
       host.classList.remove("is-peeling");
+      host.style.removeProperty("--peel");
+      host.style.removeProperty("--peel-bg");
+      host.style.removeProperty("--peel-shadow-a");
     }
 
     function startPeel() {
       endPeel();
       if (REDUCED.matches) return;
+      peelActive = true;
       host.classList.add("is-peeling");
-      peelTimer = window.setTimeout(() => {
-        peelTimer = null;
-        host.classList.remove("is-peeling");
-      }, 700);
+      setPeelProgress(0);
+      const start = performance.now();
+      const step = (now) => {
+        if (!peelActive) return;
+        const raw = Math.min(1, (now - start) / PEEL_MS);
+        setPeelProgress(easeInOutCubic(raw));
+        if (raw < 1) {
+          peelRaf = window.requestAnimationFrame(step);
+        } else {
+          peelRaf = 0;
+          endPeel();
+        }
+      };
+      peelRaf = window.requestAnimationFrame(step);
     }
 
     function resetToSad() {
@@ -1159,8 +1227,8 @@ img {
 
     host.dataset.mood = "sad";
     host.dataset.state = "sad";
-    host.classList.remove("is-spinning", "is-peeling");
-    peelTimer = null;
+    host.classList.remove("is-spinning");
+    endPeel();
     mood = "sad";
     state = "sad";
 
